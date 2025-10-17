@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Guru</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div id="setup-warning" class="hidden fixed inset-x-0 top-0 z-50 bg-red-600 text-white p-4 text-center shadow-lg">
+        <strong class="font-bold">PENTING:</strong> Anda belum mengkonfigurasi URL Google Apps Script. Silakan ikuti panduan di file `README.md`, edit file `index.html` dan `kuis.html`, lalu ganti `URL_WEB_APP_ANDA_DISINI` dengan URL Web App Anda yang sebenarnya.
+    </div>
+
+    <div id="notification" class="fixed top-5 right-5 z-50 p-4 rounded-md text-white hidden transition-opacity duration-300"></div>
+
+    <div class="container mx-auto p-4 md:p-8">
+        <header class="mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800">Dashboard Guru Profesional</h1>
+            <p class="text-gray-500 mt-2">Manajemen kelas, materi, dan evaluasi dalam satu tempat.</p>
+        </header>
+
+        <!-- Navigasi Tab -->
+        <nav class="bg-white p-2 rounded-lg shadow-md mb-6">
+            <ul class="flex flex-wrap border-b border-gray-200">
+                <li class="-mb-px mr-1">
+                    <a class="bg-white inline-block py-2 px-4 text-blue-500 hover:text-blue-800 font-semibold border-l border-t border-r rounded-t" href="#absensi" onclick="changeTab(event, 'absensi')">Absensi</a>
+                </li>
+                <li class="mr-1">
+                    <a class="bg-gray-100 inline-block py-2 px-4 text-gray-500 hover:text-blue-800 font-semibold" href="#siswa" onclick="changeTab(event, 'siswa')">Manajemen Siswa</a>
+                </li>
+                <li class="mr-1">
+                    <a class="bg-gray-100 inline-block py-2 px-4 text-gray-500 hover:text-blue-800 font-semibold" href="#materi" onclick="changeTab(event, 'materi')">Materi Pembelajaran</a>
+                </li>
+                 <li class="mr-1">
+                    <a class="bg-gray-100 inline-block py-2 px-4 text-gray-500 hover:text-blue-800 font-semibold" href="#kuis" onclick="changeTab(event, 'kuis')">Buat Kuis</a>
+                </li>
+                <li class="mr-1">
+                    <a class="bg-gray-100 inline-block py-2 px-4 text-gray-500 hover:text-blue-800 font-semibold" href="#nilai" onclick="changeTab(event, 'nilai')">Laporan Nilai</a>
+                </li>
+            </ul>
+        </nav>
+
+        <main>
+            <!-- Konten Loader Utama -->
+            <div id="main-loader" class="flex justify-center items-center py-20">
+                <div class="loader"></div>
+            </div>
+
+            <!-- Konten Tab -->
+            <div id="main-content" class="hidden">
+                <!-- Absensi -->
+                <div id="absensi" class="tab-content">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-2xl font-bold mb-4">Form Absensi Siswa</h2>
+                        <form id="form-absensi">
+                            <div class="mb-4">
+                                <label for="tanggal-absen" class="block text-gray-700 font-medium mb-2">Tanggal</label>
+                                <input type="date" id="tanggal-absen" name="tanggal" class="w-full p-2 border border-gray-300 rounded-md" required>
+                            </div>
+                            <div id="daftar-siswa-absen" class="space-y-4">
+                                <!-- Daftar siswa akan dimuat di sini -->
+                            </div>
+                            <button type="submit" class="mt-6 w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition duration-300">Simpan Absensi</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Manajemen Siswa -->
+                <div id="siswa" class="tab-content">
+                    <div class="grid md:grid-cols-3 gap-6">
+                        <div class="md:col-span-1 bg-white p-6 rounded-lg shadow-md">
+                            <h2 class="text-2xl font-bold mb-4">Tambah Siswa</h2>
+                            <form id="form-tambah-siswa">
+                                <div class="mb-4">
+                                    <label for="nama-siswa" class="block text-gray-700 font-medium mb-2">Nama Siswa</label>
+                                    <input type="text" id="nama-siswa" name="nama" class="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Budi Hartono" required>
+                                </div>
+                                <div class="mb-4">
+                                    <label for="kelas-siswa" class="block text-gray-700 font-medium mb-2">Kelas</label>
+                                    <input type="text" id="kelas-siswa" name="kelas" class="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: 10 IPA 1" required>
+                                </div>
+                                <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition duration-300">Tambah Siswa</button>
+                            </form>
+                        </div>
+                        <div class="md:col-span-2 bg-white p-6 rounded-lg shadow-md">
+                            <h2 class="text-2xl font-bold mb-4">Daftar Siswa</h2>
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full bg-white">
+                                    <thead class="bg-gray-100">
+                                        <tr>
+                                            <th class="py-2 px-4 border-b text-left">Nama</th>
+                                            <th class="py-2 px-4 border-b text-left">Kelas</th>
+                                            <th class="py-2 px-4 border-b text-left">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabel-siswa">
+                                        <!-- Data siswa akan dimuat di sini -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Materi Pembelajaran -->
+                <div id="materi" class="tab-content">
+                     <div class="grid md:grid-cols-3 gap-6">
+                        <div class="md:col-span-1 bg-white p-6 rounded-lg shadow-md">
+                            <h2 class="text-2xl font-bold mb-4">Upload Materi</h2>
+                            <form id="form-upload-materi">
+                                <div class="mb-4">
+                                    <label for="judul-materi" class="block text-gray-700 font-medium mb-2">Judul Materi</label>
+                                    <input type="text" id="judul-materi" class="w-full p-2 border border-gray-300 rounded-md" required>
+                                </div>
+                                <div class="mb-4">
+                                    <label for="deskripsi-materi" class="block text-gray-700 font-medium mb-2">Deskripsi</label>
+                                    <textarea id="deskripsi-materi" rows="3" class="w-full p-2 border border-gray-300 rounded-md"></textarea>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="block text-gray-700 font-medium mb-2">Tipe Materi</label>
+                                    <select id="tipe-materi" class="w-full p-2 border border-gray-300 rounded-md">
+                                        <option value="file">File (PDF, Doc, Gambar)</option>
+                                        <option value="link">Link Video YouTube</option>
+                                    </select>
+                                </div>
+                                <div id="input-file-wrapper" class="mb-4">
+                                    <label for="file-materi" class="block text-gray-700 font-medium mb-2">Pilih File</label>
+                                    <input type="file" id="file-materi" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                                </div>
+                                <div id="input-link-wrapper" class="mb-4 hidden">
+                                    <label for="link-materi" class="block text-gray-700 font-medium mb-2">URL Video YouTube</label>
+                                    <input type="url" id="link-materi" class="w-full p-2 border border-gray-300 rounded-md" placeholder="https://www.youtube.com/watch?v=...">
+                                </div>
+                                <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition duration-300">Upload Materi</button>
+                            </form>
+                        </div>
+                        <div class="md:col-span-2 bg-white p-6 rounded-lg shadow-md">
+                            <h2 class="text-2xl font-bold mb-4">Daftar Materi</h2>
+                             <div id="daftar-materi-container" class="space-y-4">
+                                <!-- Daftar materi akan dimuat di sini -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Buat Kuis -->
+                <div id="kuis" class="tab-content">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-2xl font-bold mb-4">Form Pembuatan Kuis</h2>
+                        <form id="form-buat-kuis">
+                            <div class="mb-4">
+                                <label for="judul-kuis" class="block text-gray-700 font-medium mb-2">Judul Kuis</label>
+                                <input type="text" id="judul-kuis" class="w-full p-2 border border-gray-300 rounded-md" required>
+                            </div>
+                             <div class="mb-4">
+                                <label for="deskripsi-kuis" class="block text-gray-700 font-medium mb-2">Deskripsi</label>
+                                <textarea id="deskripsi-kuis" rows="2" class="w-full p-2 border border-gray-300 rounded-md"></textarea>
+                            </div>
+
+                            <hr class="my-6">
+                            <h3 class="text-xl font-semibold mb-4">Soal Kuis</h3>
+                            <div id="container-soal" class="space-y-6">
+                                <!-- Soal akan ditambah di sini -->
+                            </div>
+                            <button type="button" id="btn-tambah-soal" class="mt-4 bg-gray-200 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-300 transition duration-300">Tambah Soal</button>
+                            
+                            <hr class="my-6">
+                            <h3 class="text-xl font-semibold mb-4">Akses Login Siswa</h3>
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="kuis-username" class="block text-gray-700 font-medium mb-2">Username</label>
+                                    <input type="text" id="kuis-username" class="w-full p-2 border border-gray-300 rounded-md" required>
+                                </div>
+                                <div>
+                                    <label for="kuis-password" class="block text-gray-700 font-medium mb-2">Password</label>
+                                    <input type="text" id="kuis-password" class="w-full p-2 border border-gray-300 rounded-md" required>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="mt-6 w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition duration-300">Buat Kuis & Dapatkan Link</button>
+                        </form>
+                        <div id="hasil-kuis-link" class="mt-6 p-4 bg-green-50 border border-green-200 rounded-md hidden">
+                            <h4 class="font-bold text-green-800">Kuis Berhasil Dibuat!</h4>
+                            <p class="text-sm text-green-700">Bagikan link berikut kepada siswa:</p>
+                            <div class="mt-2 flex items-center space-x-2">
+                                <input type="text" id="link-kuis-generated" class="flex-grow p-2 border border-gray-300 rounded-md bg-gray-100" readonly>
+                                <button onclick="copyLink()" class="bg-blue-500 text-white px-3 py-2 rounded-md hover:bg-blue-600"><i class="fas fa-copy"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Laporan Nilai -->
+                <div id="nilai" class="tab-content">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-2xl font-bold mb-4">Laporan Nilai Siswa</h2>
+                        <div class="overflow-x-auto">
+                           <table class="min-w-full bg-white">
+                                <thead class="bg-gray-100">
+                                    <tr>
+                                        <th class="py-2 px-4 border-b text-left">Nama Siswa</th>
+                                        <th class="py-2 px-4 border-b text-left">Judul Kuis</th>
+                                        <th class="py-2 px-4 border-b text-left">Nilai</th>
+                                        <th class="py-2 px-4 border-b text-left">Tanggal</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabel-nilai">
+                                    <!-- Data nilai akan dimuat di sini -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+<script>
+// =================================================================================
+// PENTING: GANTI URL DI BAWAH INI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+// =================================================================================
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwm3JyMNiEcmuChhWD-TnoMMTqPXVkAZ9KHhcHjoTiRXKcQiqtQ-cyliViFMAyPOhZ5BQ/exec"; 
+// =================================================================================
+
+const mainLoader = document.getElementById('main-loader');
+const mainContent = document.getElementById('main-content');
+const notification = document.getElementById('notification');
+const setupWarning = document.getElementById('setup-warning');
+
+
+let dataSiswa = [];
+let soalCounter = 0;
+
+// --- UTILITIES ---
+function showNotification(message, isSuccess = true) {
+    notification.textContent = message;
+    notification.className = `fixed top-5 right-5 z-50 p-4 rounded-md text-white transition-opacity duration-300 ${isSuccess ? 'bg-green-500' : 'bg-red-500'}`;
+    notification.classList.remove('hidden');
+    setTimeout(() => {
+        notification.classList.add('hidden');
+    }, 3000);
+}
+
+function showLoader(show) {
+    if (show) {
+        mainLoader.style.display = 'flex';
+        mainContent.style.display = 'none';
+    } else {
+        mainLoader.style.display = 'none';
+        mainContent.style.display = 'block';
+    }
+}
+
+// --- TAB NAVIGATION ---
+function changeTab(event, tabName) {
+    event.preventDefault();
+    const tabContents = document.querySelectorAll('.tab-content');
+    tabContents.forEach(content => content.classList.remove('active'));
+
+    const tabLinks = document.querySelectorAll('nav ul li a');
+    tabLinks.forEach(link => {
+        link.classList.add('bg-gray-100', 'text-gray-500');
+        link.classList.remove('bg-white', 'text-blue-500');
+    });
+
+    document.getElementById(tabName).classList.add('active');
+    event.currentTarget.classList.remove('bg-gray-100', 'text-gray-500');
+    event.currentTarget.classList.add('bg-white', 'text-blue-500');
+
+    if (tabName === 'nilai') {
+        loadNilai();
+    }
+}
+
+
+// --- API CALLS ---
+async function postData(action, payload) {
+    try {
+        const response = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action, payload }),
+            headers: { 'Content-Type': 'application/json' },
+            redirect: 'follow'
+        });
+        return await response.json();
+    } catch (error) {
+        console.error('Error:', error);
+        showNotification('Terjadi kesalahan koneksi.', false);
+        return { status: 'error', message: error.message };
+    }
+}
+
+async function getData(action) {
+     try {
+        const response = await fetch(`${SCRIPT_URL}?action=${action}`);
+        return await response.json();
+    } catch (error) {
+        console.error('Error:', error);
+        showNotification('Terjadi kesalahan koneksi.', false);
+        return { status: 'error', data: [] };
+    }
+}
+
+// --- MANAJEMEN SISWA ---
+const formTambahSiswa = document.getElementById('form-tambah-siswa');
+const tabelSiswa = document.getElementById('tabel-siswa');
+
+async function loadSiswa() {
+    const result = await getData('getSiswa');
+    if (result.status === 'success') {
+        dataSiswa = result.data;
+        renderSiswaTable();
+        renderAbsensiForm();
+    }
+}
+
+function renderSiswaTable() {
+    tabelSiswa.innerHTML = '';
+    if (dataSiswa.length === 0) {
+        tabelSiswa.innerHTML = '<tr><td colspan="3" class="text-center py-4">Belum ada data siswa.</td></tr>';
+        return;
+    }
+    dataSiswa.forEach(siswa => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td class="py-2 px-4 border-b">${siswa.nama}</td>
+            <td class="py-2 px-4 border-b">${siswa.kelas}</td>
+            <td class="py-2 px-4 border-b">
+                <button onclick="hapusSiswa('${siswa.id}')" class="text-red-500 hover:text-red-700">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        `;
+        tabelSiswa.appendChild(row);
+    });
+}
+
+formTambahSiswa.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = e.target.querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.innerHTML = 'Menambahkan...';
+    
+    const payload = {
+        nama: e.target.nama.value,
+        kelas: e.target.kelas.value
+    };
+    const result = await postData('tambahSiswa', payload);
+    if (result.status === 'success') {
+        showNotification('Siswa berhasil ditambahkan.');
+        formTambahSiswa.reset();
+        await loadSiswa();
+    } else {
+        showNotification('Gagal menambahkan siswa.', false);
+    }
+    button.disabled = false;
+    button.innerHTML = 'Tambah Siswa';
+});
+
+async function hapusSiswa(id) {
+    if (confirm('Apakah Anda yakin ingin menghapus siswa ini?')) {
+        const result = await postData('hapusSiswa', { id });
+        if (result.status === 'success') {
+            showNotification('Siswa berhasil dihapus.');
+            await loadSiswa();
+        } else {
+            showNotification('Gagal menghapus siswa.', false);
+        }
+    }
+}
+
+// --- ABSENSI ---
+const formAbsensi = document.getElementById('form-absensi');
+const daftarSiswaAbsen = document.getElementById('daftar-siswa-absen');
+
+function renderAbsensiForm() {
+    daftarSiswaAbsen.innerHTML = '';
+     if (dataSiswa.length === 0) {
+        daftarSiswaAbsen.innerHTML = '<p class="text-center py-4">Silakan tambah data siswa terlebih dahulu di tab Manajemen Siswa.</p>';
+        return;
+    }
+    dataSiswa.forEach(siswa => {
+        const item = document.createElement('div');
+        item.className = 'flex items-center justify-between p-3 bg-gray-50 rounded-md';
+        item.innerHTML = `
+            <div>
+                <p class="font-medium">${siswa.nama}</p>
+                <p class="text-sm text-gray-500">${siswa.kelas}</p>
+            </div>
+            <div class="flex space-x-2">
+                <label class="flex items-center space-x-1 cursor-pointer">
+                    <input type="radio" name="status-${siswa.id}" value="Hadir" class="form-radio" checked>
+                    <span class="text-sm">Hadir</span>
+                </label>
+                <label class="flex items-center space-x-1 cursor-pointer">
+                    <input type="radio" name="status-${siswa.id}" value="Sakit" class="form-radio">
+                    <span class="text-sm">Sakit</span>
+                </label>
+                <label class="flex items-center space-x-1 cursor-pointer">
+                    <input type="radio" name="status-${siswa.id}" value="Alpha" class="form-radio">
+                    <span class="text-sm">Alpha</span>
+                </label>
+            </div>
+        `;
+        daftarSiswaAbsen.appendChild(item);
+    });
+}
+
+formAbsensi.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = e.target.querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.innerHTML = 'Menyimpan...';
+
+    const tanggal = document.getElementById('tanggal-absen').value;
+    const absensiData = dataSiswa.map(siswa => {
+        const status = document.querySelector(`input[name="status-${siswa.id}"]:checked`).value;
+        return {
+            id: siswa.id,
+            nama: siswa.nama,
+            status: status
+        };
+    });
+    
+    const result = await postData('simpanAbsensi', { tanggal, absensi: absensiData });
+    if (result.status === 'success') {
+        showNotification('Data absensi berhasil disimpan.');
+    } else {
+        showNotification('Gagal menyimpan absensi.', false);
+    }
+    button.disabled = false;
+    button.innerHTML = 'Simpan Absensi';
+});
+
+
+// --- MATERI PEMBELAJARAN ---
+const formUploadMateri = document.getElementById('form-upload-materi');
+const tipeMateri = document.getElementById('tipe-materi');
+const inputFileWrapper = document.getElementById('input-file-wrapper');
+const inputLinkWrapper = document.getElementById('input-link-wrapper');
+const daftarMateriContainer = document.getElementById('daftar-materi-container');
+
+tipeMateri.addEventListener('change', (e) => {
+    if (e.target.value === 'file') {
+        inputFileWrapper.classList.remove('hidden');
+        inputLinkWrapper.classList.add('hidden');
+    } else {
+        inputFileWrapper.classList.add('hidden');
+        inputLinkWrapper.classList.remove('hidden');
+    }
+});
+
+function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = error => reject(error);
+    });
+}
+
+formUploadMateri.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = e.target.querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.innerHTML = 'Mengupload...';
+    
+    const judul = document.getElementById('judul-materi').value;
+    const deskripsi = document.getElementById('deskripsi-materi').value;
+    const tipe = tipeMateri.value;
+    let payload = { judul, deskripsi, tipe };
+
+    if (tipe === 'file') {
+        const file = document.getElementById('file-materi').files[0];
+        if (!file) {
+            showNotification('Silakan pilih file untuk diupload.', false);
+            button.disabled = false;
+            button.innerHTML = 'Upload Materi';
+            return;
+        }
+        const base64File = await fileToBase64(file);
+        payload.fileData = {
+            base64: base64File,
+            type: file.type,
+            name: file.name
+        };
+    } else {
+        payload.link = document.getElementById('link-materi').value;
+    }
+
+    const result = await postData('uploadMateri', payload);
+     if (result.status === 'success') {
+        showNotification('Materi berhasil diupload.');
+        formUploadMateri.reset();
+        await loadMateri();
+    } else {
+        showNotification('Gagal mengupload materi.', false);
+    }
+    button.disabled = false;
+    button.innerHTML = 'Upload Materi';
+});
+
+async function loadMateri() {
+    const result = await getData('getMateri');
+    if (result.status === 'success') {
+        renderMateri(result.data);
+    }
+}
+
+function renderMateri(materiList) {
+    daftarMateriContainer.innerHTML = '';
+     if (materiList.length === 0) {
+        daftarMateriContainer.innerHTML = '<p class="text-center py-4">Belum ada materi pembelajaran.</p>';
+        return;
+    }
+    materiList.forEach(materi => {
+        const isVideo = materi.tipe === 'link';
+        const icon = isVideo ? 'fa-youtube text-red-500' : 'fa-file-alt text-blue-500';
+        const card = document.createElement('div');
+        card.className = 'bg-gray-50 p-4 rounded-lg border flex justify-between items-center';
+        card.innerHTML = `
+            <div class="flex items-center space-x-4">
+                <i class="fas ${icon} fa-2x"></i>
+                <div>
+                    <h4 class="font-bold">${materi.judul}</h4>
+                    <p class="text-sm text-gray-600">${materi.deskripsi}</p>
+                </div>
+            </div>
+            <a href="${materi.link}" target="_blank" class="bg-blue-100 text-blue-800 text-sm font-medium mr-2 px-2.5 py-0.5 rounded">Buka</a>
+        `;
+        daftarMateriContainer.appendChild(card);
+    });
+}
+
+// --- KUIS ---
+const btnTambahSoal = document.getElementById('btn-tambah-soal');
+const containerSoal = document.getElementById('container-soal');
+const formBuatKuis = document.getElementById('form-buat-kuis');
+const hasilKuisLink = document.getElementById('hasil-kuis-link');
+const linkKuisGenerated = document.getElementById('link-kuis-generated');
+
+function tambahSoalUI() {
+    soalCounter++;
+    const soalDiv = document.createElement('div');
+    soalDiv.className = 'p-4 border rounded-md relative';
+    soalDiv.id = `soal-${soalCounter}`;
+    soalDiv.innerHTML = `
+        <button type="button" onclick="hapusSoal(${soalCounter})" class="absolute top-2 right-2 text-gray-400 hover:text-red-500">&times;</button>
+        <div class="mb-2">
+            <label class="block text-gray-700 font-medium mb-1">Pertanyaan ${soalCounter}</label>
+            <input type="text" name="pertanyaan" class="w-full p-2 border border-gray-300 rounded-md" required>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <div>
+                <label class="block text-gray-700 text-sm mb-1">Opsi A</label>
+                <input type="text" name="opsi" class="w-full p-2 border border-gray-300 rounded-md" required>
+            </div>
+             <div>
+                <label class="block text-gray-700 text-sm mb-1">Opsi B</label>
+                <input type="text" name="opsi" class="w-full p-2 border border-gray-300 rounded-md" required>
+            </div>
+             <div>
+                <label class="block text-gray-700 text-sm mb-1">Opsi C</label>
+                <input type="text" name="opsi" class="w-full p-2 border border-gray-300 rounded-md" required>
+            </div>
+             <div>
+                <label class="block text-gray-700 text-sm mb-1">Opsi D</label>
+                <input type="text" name="opsi" class="w-full p-2 border border-gray-300 rounded-md" required>
+            </div>
+        </div>
+        <div class="mt-2">
+            <label class="block text-gray-700 font-medium mb-1">Kunci Jawaban</label>
+            <select class="w-full p-2 border border-gray-300 rounded-md" name="kunci">
+                <option value="0">Opsi A</option>
+                <option value="1">Opsi B</option>
+                <option value="2">Opsi C</option>
+                <option value="3">Opsi D</option>
+            </select>
+        </div>
+    `;
+    containerSoal.appendChild(soalDiv);
+}
+
+function hapusSoal(id) {
+    document.getElementById(`soal-${id}`).remove();
+}
+
+btnTambahSoal.addEventListener('click', tambahSoalUI);
+
+formBuatKuis.addEventListener('submit', async(e) => {
+    e.preventDefault();
+    const button = e.target.querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.innerHTML = 'Membuat Kuis...';
+
+    const judul = document.getElementById('judul-kuis').value;
+    const deskripsi = document.getElementById('deskripsi-kuis').value;
+    const username = document.getElementById('kuis-username').value;
+    const password = document.getElementById('kuis-password').value;
+
+    const soalElements = containerSoal.querySelectorAll('[id^="soal-"]');
+    if (soalElements.length === 0) {
+        showNotification('Tambahkan minimal satu soal.', false);
+        button.disabled = false;
+        button.innerHTML = 'Buat Kuis & Dapatkan Link';
+        return;
+    }
+    const dataSoal = Array.from(soalElements).map(soalDiv => {
+        const pertanyaan = soalDiv.querySelector('input[name="pertanyaan"]').value;
+        const opsi = Array.from(soalDiv.querySelectorAll('input[name="opsi"]')).map(opt => opt.value);
+        const kunci = soalDiv.querySelector('select[name="kunci"]').value;
+        return { pertanyaan, opsi, kunci: parseInt(kunci) };
+    });
+
+    const payload = { judul, deskripsi, username, password, dataSoal };
+    const result = await postData('buatKuis', payload);
+
+    if (result.status === 'success') {
+        showNotification('Kuis berhasil dibuat.');
+        const kuisUrl = `${window.location.origin}${window.location.pathname.replace('index.html', 'kuis.html')}?id=${result.kuisId}`;
+        linkKuisGenerated.value = kuisUrl;
+        hasilKuisLink.classList.remove('hidden');
+    } else {
+        showNotification('Gagal membuat kuis.', false);
+    }
+    button.disabled = false;
+    button.innerHTML = 'Buat Kuis & Dapatkan Link';
+});
+
+function copyLink() {
+    linkKuisGenerated.select();
+    document.execCommand('copy');
+    showNotification('Link berhasil disalin!');
+}
+
+// --- LAPORAN NILAI ---
+const tabelNilai = document.getElementById('tabel-nilai');
+
+async function loadNilai() {
+    tabelNilai.innerHTML = '<tr><td colspan="4" class="text-center py-4">Memuat data...</td></tr>';
+    const result = await getData('getNilai');
+    if (result.status === 'success') {
+        renderNilai(result.data);
+    }
+}
+
+function renderNilai(data) {
+    tabelNilai.innerHTML = '';
+    if (data.length === 0) {
+        tabelNilai.innerHTML = '<tr><td colspan="4" class="text-center py-4">Belum ada nilai yang masuk.</td></tr>';
+        return;
+    }
+    data.forEach(nilai => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td class="py-2 px-4 border-b">${nilai.namaSiswa}</td>
+            <td class="py-2 px-4 border-b">${nilai.judulKuis}</td>
+            <td class="py-2 px-4 border-b font-bold">${nilai.nilai}</td>
+            <td class="py-2 px-4 border-b">${new Date(nilai.tanggal).toLocaleDateString('id-ID')}</td>
+        `;
+        tabelNilai.appendChild(row);
+    });
+}
+
+// --- INITIALIZATION ---
+document.addEventListener('DOMContentLoaded', async () => {
+    // Cek apakah URL sudah di-setup. Jika belum, tampilkan peringatan dan hentikan eksekusi.
+    if (SCRIPT_URL === "URL_WEB_APP_ANDA_DISINI" || !SCRIPT_URL) {
+        showLoader(false); // Sembunyikan loader utama
+        mainContent.classList.add('hidden'); // Sembunyikan konten utama
+        setupWarning.classList.remove('hidden'); // Tampilkan peringatan setup
+        return; // Hentikan eksekusi script lebih lanjut
+    }
+
+    showLoader(true);
+    document.querySelector('nav ul li a').click(); // Buka tab pertama
+    tambahSoalUI(); // Tambah satu soal default
+    await loadSiswa();
+    await loadMateri();
+    showLoader(false);
+});
+
+</script>
+</body>
+</html>
+
